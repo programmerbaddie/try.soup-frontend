@@ -1,0 +1,305 @@
+import React, { useEffect, useState, useMemo } from 'react';
+import { SiteData, Project } from './types';
+import { sanitizeText } from './utils/security';
+import { Navbar } from './components/Navbar';
+import { Hero } from './components/Hero';
+import { FilterBar } from './components/FilterBar';
+import { ProjectCard } from './components/ProjectCard';
+import { ProjectDetail } from './components/ProjectDetail';
+import { AlertTriangle, Loader2 } from 'lucide-react';
+
+export const App: React.FC = () => {
+  const [data, setData] = useState<SiteData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Routing state
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+
+  // Filters state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+
+  // Load site.json via relative path
+  useEffect(() => {
+    let mounted = true;
+    fetch('./site.json')
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Failed to load site.json: HTTP ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((json: SiteData) => {
+        if (!mounted) return;
+        setData(json);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        console.error('Error fetching site.json:', err);
+        setError('Failed to load project catalog data.');
+        setLoading(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Parse hash route
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash;
+      const match = hash.match(/^#\/projects\/([^/?#]+)/);
+      if (match && match[1]) {
+        setActiveProjectId(decodeURIComponent(match[1]));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        setActiveProjectId(null);
+      }
+    };
+
+    handleHashChange();
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  // Update document.title dynamically
+  useEffect(() => {
+    if (!data) return;
+    const companyName = sanitizeText(data.company?.name) || 'Soup';
+
+    if (activeProjectId) {
+      const activeProj = data.projects?.find((p) => p.id === activeProjectId);
+      const projName = sanitizeText(activeProj?.name);
+      document.title = projName ? `${projName} — ${companyName}` : companyName;
+    } else {
+      const tagline = sanitizeText(data.company?.tagline);
+      document.title = tagline ? `${companyName} — ${tagline}` : companyName;
+    }
+  }, [data, activeProjectId]);
+
+  // Keyboard shortcut listener (Escape to go home, / to search)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && activeProjectId) {
+        window.location.hash = '#/';
+      } else if (
+        e.key === '/' &&
+        !activeProjectId &&
+        document.activeElement?.tagName !== 'INPUT'
+      ) {
+        e.preventDefault();
+        const searchInput = document.querySelector('input[type="text"]') as HTMLInputElement | null;
+        searchInput?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeProjectId]);
+
+  // Extract unique categories for filter
+  const categories = useMemo(() => {
+    if (!data?.projects) return [];
+    const set = new Set<string>();
+    data.projects.forEach((p) => {
+      const cat = sanitizeText(p.category);
+      if (cat) set.add(cat);
+    });
+    return Array.from(set).sort();
+  }, [data]);
+
+  // Filter projects
+  const filteredProjects = useMemo(() => {
+    if (!data?.projects) return [];
+    return data.projects.filter((p) => {
+      // Status filter
+      if (selectedStatus !== 'all') {
+        const pStatus = sanitizeText(p.status).toLowerCase();
+        if (pStatus !== selectedStatus.toLowerCase()) return false;
+      }
+
+      // Category filter
+      if (selectedCategory !== 'all') {
+        const pCat = sanitizeText(p.category);
+        if (pCat !== selectedCategory) return false;
+      }
+
+      // Search query filter
+      if (searchQuery.trim() !== '') {
+        const q = searchQuery.toLowerCase();
+        const nameMatch = sanitizeText(p.name).toLowerCase().includes(q);
+        const tagMatch = sanitizeText(p.tagline).toLowerCase().includes(q);
+        const sumMatch = sanitizeText(p.summary).toLowerCase().includes(q);
+        const audMatch = sanitizeText(p.audience).toLowerCase().includes(q);
+        const idMatch = sanitizeText(p.id).toLowerCase().includes(q);
+        const tagsMatch = p.tags?.some((t) => sanitizeText(t).toLowerCase().includes(q)) ?? false;
+        if (!nameMatch && !tagMatch && !sumMatch && !audMatch && !idMatch && !tagsMatch) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [data, searchQuery, selectedStatus, selectedCategory]);
+
+  const activeProject = useMemo(() => {
+    if (!activeProjectId || !data?.projects) return null;
+    return data.projects.find((p) => p.id === activeProjectId) || null;
+  }, [activeProjectId, data]);
+
+  const navigateToProject = (id: string) => {
+    window.location.hash = `#/projects/${id}`;
+  };
+
+  const navigateHome = () => {
+    window.location.hash = '#/';
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-4">
+        <Loader2 className="w-8 h-8 text-amber-500 animate-spin mb-3" />
+        <p className="text-sm text-stone-500">Loading catalog data...</p>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-4 text-center">
+        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 max-w-md">
+          <AlertTriangle className="w-8 h-8 mx-auto mb-2" />
+          <h1 className="text-base font-bold mb-1">Failed to Load</h1>
+          <p className="text-xs text-stone-600 dark:text-stone-300">
+            {error || 'Unable to load project data. Please verify site.json.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 transition-colors">
+      {/* Dynamic Navbar */}
+      <Navbar
+        company={data.company}
+        activeProjectId={activeProjectId}
+        onNavigateHome={navigateHome}
+      />
+
+      <main className="flex-1">
+        {activeProjectId ? (
+          activeProject ? (
+            <ProjectDetail
+              project={activeProject}
+              allProjects={data.projects || []}
+              onBack={navigateHome}
+              onNavigateProject={navigateToProject}
+            />
+          ) : (
+            <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+              <h2 className="text-2xl font-bold mb-2">Project Not Found</h2>
+              <p className="text-sm text-stone-500 mb-6">
+                No project with id "{activeProjectId}" was found in the data catalog.
+              </p>
+              <button
+                onClick={navigateHome}
+                className="px-4 py-2 rounded-xl bg-stone-900 text-white dark:bg-white dark:text-stone-900 text-sm font-semibold hover:opacity-90 transition-opacity"
+              >
+                Back to All Projects
+              </button>
+            </div>
+          )
+        ) : (
+          <>
+            {/* High-Clarity Hero Section */}
+            <Hero
+              company={data.company}
+              projectCount={data.projects?.length || 0}
+              onExploreClick={() => {
+                document
+                  .getElementById('projects-section')
+                  ?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            />
+
+            {/* All Projects Section */}
+            <section
+              id="projects-section"
+              className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-2">
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-950 dark:text-white">
+                    Projects Catalog
+                  </h2>
+                  <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
+                    Explore all open-source tools, techniques, and applications.
+                  </p>
+                </div>
+              </div>
+
+              {/* Filter and Search Bar */}
+              <FilterBar
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                selectedStatus={selectedStatus}
+                onStatusChange={setSelectedStatus}
+                selectedCategory={selectedCategory}
+                onCategoryChange={setSelectedCategory}
+                categories={categories}
+                totalProjects={data.projects?.length || 0}
+                filteredCount={filteredProjects.length}
+                onResetFilters={() => {
+                  setSearchQuery('');
+                  setSelectedStatus('all');
+                  setSelectedCategory('all');
+                }}
+              />
+
+              {/* Project Grid */}
+              {filteredProjects.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 pt-6">
+                  {filteredProjects.map((project) => (
+                    <ProjectCard
+                      key={project.id}
+                      project={project}
+                      onOpenDetail={navigateToProject}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="py-16 text-center">
+                  <p className="text-base font-semibold text-stone-700 dark:text-stone-300">
+                    No projects match your filter criteria.
+                  </p>
+                  <p className="text-xs text-stone-500 mt-1">
+                    Try adjusting your search terms or clearing the status filter.
+                  </p>
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="mt-auto border-t border-stone-200/80 dark:border-stone-800/80 bg-white/50 dark:bg-stone-950/50 py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400">
+          <div>
+            © {new Date().getFullYear()} {sanitizeText(data.company?.name) || 'Soup'}. All rights reserved.
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="font-mono text-[11px]">
+              Offline-ready • 0 external requests
+            </span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};

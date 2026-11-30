@@ -1,0 +1,39 @@
+{
+  "name": "soup-frontend",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "The New trysoup.dev — A high-clarity, ultra-responsive static showcase for Soup's open-source AI tools.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/zip.js",
+    "preview": "vite preview",
+    "zip": "node scripts/zip.js"
+  },
+  "keywords": [
+    "soup",
+    "ai",
+    "machine-learning",
+    "fine-tuning",
+    "frontend"
+  ],
+  "author": "programmerbaddie",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/archiver": "^8.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "archiver": "^7.0.1",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}
