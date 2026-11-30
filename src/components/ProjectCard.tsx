@@ -7,9 +7,14 @@ import { Copy, Check, ArrowRight, Terminal, Sparkles, Users, ExternalLink } from
 interface ProjectCardProps {
   project: Project;
   onOpenDetail: (id: string) => void;
+  onTagClick?: (tag: string) => void;
 }
 
-export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenDetail }) => {
+export const ProjectCard: React.FC<ProjectCardProps> = ({
+  project,
+  onOpenDetail,
+  onTagClick,
+}) => {
   const [copied, setCopied] = useState(false);
 
   const id = sanitizeText(project.id);
@@ -67,7 +72,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenDetail 
             </span>
 
             {/* "Can be used today?" indicator */}
-            <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400 bg-stone-100 dark:bg-stone-800/80 px-2.5 py-0.5 rounded-full">
+            <span className="text-[11px] font-medium text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-800/80 px-2.5 py-0.5 rounded-full">
               {statusInfo.usageToday}
             </span>
           </div>
@@ -110,15 +115,15 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenDetail 
 
         {/* Status note if present */}
         {statusNote && (
-          <div className="text-[11px] font-mono text-stone-500 dark:text-stone-400 bg-stone-50 dark:bg-stone-950/60 px-2.5 py-1 rounded-md border border-stone-200/50 dark:border-stone-800/50 mb-3 break-words-safe min-w-0">
-            <span className="font-semibold text-stone-700 dark:text-stone-300">Note: </span>
+          <div className="text-[11px] font-mono text-stone-600 dark:text-stone-400 bg-stone-50 dark:bg-stone-950/60 px-2.5 py-1 rounded-md border border-stone-200/50 dark:border-stone-800/50 mb-3 break-words-safe min-w-0">
+            <span className="font-semibold text-stone-800 dark:text-stone-200">Note: </span>
             {statusNote}
           </div>
         )}
 
         {/* Summary (Plain text for non-technical readers) */}
         {summary && (
-          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed break-words-safe mb-4 min-w-0">
+          <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed break-words-safe mb-4 min-w-0">
             {summary}
           </p>
         )}
@@ -128,7 +133,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenDetail 
           <div className="flex items-start gap-1.5 text-xs text-stone-600 dark:text-stone-400 mb-4 bg-stone-50 dark:bg-stone-950/50 p-2.5 rounded-xl border border-stone-200/50 dark:border-stone-800/50 min-w-0">
             <Users className="w-3.5 h-3.5 text-stone-400 mt-0.5 shrink-0" />
             <div className="break-words-safe min-w-0 text-[11px] sm:text-xs">
-              <span className="font-semibold text-stone-700 dark:text-stone-300">Target audience: </span>
+              <span className="font-semibold text-stone-800 dark:text-stone-200">Target audience: </span>
               {audience}
             </div>
           </div>
@@ -148,7 +153,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenDetail 
                   <div className="text-xs sm:text-sm font-mono font-bold text-stone-950 dark:text-stone-100 truncate">
                     {val}
                   </div>
-                  <div className="text-[10px] text-stone-500 dark:text-stone-400 line-clamp-1">
+                  <div className="text-[10px] text-stone-600 dark:text-stone-400 line-clamp-1">
                     {lbl}
                   </div>
                 </div>
@@ -157,16 +162,22 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenDetail 
           </div>
         )}
 
-        {/* Tags */}
+        {/* Clickable Tags */}
         {validTags.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-4 min-w-0">
             {validTags.map((tag, idx) => (
-              <span
+              <button
                 key={idx}
-                className="inline-flex items-center gap-0.5 text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 break-words-safe"
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTagClick?.(tag);
+                }}
+                className="inline-flex items-center gap-0.5 text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-amber-500/15 hover:text-amber-800 dark:hover:text-amber-300 transition-colors cursor-pointer break-words-safe"
+                title={`Filter by #${tag}`}
               >
                 #{tag}
-              </span>
+              </button>
             ))}
           </div>
         )}
@@ -222,11 +233,11 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onOpenDetail 
         {/* Bottom Bar: License and View Details Link */}
         <div className="flex items-center justify-between gap-2 min-w-0 pt-1">
           {license ? (
-            <span className="text-[10px] font-mono text-stone-400 dark:text-stone-500 truncate">
+            <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400 truncate">
               {license}
             </span>
           ) : (
-            <span className="text-[10px] font-mono text-stone-400 dark:text-stone-500 truncate">
+            <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400 truncate">
               id: {id}
             </span>
           )}

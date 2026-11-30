@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, X, LayoutGrid, List } from 'lucide-react';
+import { Search, X, LayoutGrid, List, Tag as TagIcon } from 'lucide-react';
 
 interface FilterBarProps {
   searchQuery: string;
@@ -8,7 +8,10 @@ interface FilterBarProps {
   onStatusChange: (status: string) => void;
   selectedCategory: string;
   onCategoryChange: (category: string) => void;
+  selectedTag: string;
+  onTagChange: (tag: string) => void;
   categories: { name: string; count: number }[];
+  tags: { name: string; count: number }[];
   statuses: { id: string; label: string }[];
   viewMode: 'grid' | 'table';
   onViewModeChange: (mode: 'grid' | 'table') => void;
@@ -24,7 +27,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   onStatusChange,
   selectedCategory,
   onCategoryChange,
+  selectedTag,
+  onTagChange,
   categories,
+  tags,
   statuses,
   viewMode,
   onViewModeChange,
@@ -32,7 +38,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   filteredCount,
   onResetFilters,
 }) => {
-  const isFiltered = searchQuery !== '' || selectedStatus !== 'all' || selectedCategory !== 'all';
+  const isFiltered =
+    searchQuery !== '' ||
+    selectedStatus !== 'all' ||
+    selectedCategory !== 'all' ||
+    selectedTag !== 'all';
 
   return (
     <div className="py-6 border-b border-stone-200/60 dark:border-stone-800/60 space-y-4">
@@ -60,8 +70,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           )}
         </div>
 
-        {/* Status filter & View Switcher */}
-        <div className="flex items-center gap-2">
+        {/* Filter dropdowns & View Switcher */}
+        <div className="flex flex-wrap items-center gap-2">
           {/* Status Select */}
           <select
             value={selectedStatus}
@@ -76,6 +86,23 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               </option>
             ))}
           </select>
+
+          {/* Tag Select (if tags exist) */}
+          {tags.length > 0 && (
+            <select
+              value={selectedTag}
+              onChange={(e) => onTagChange(e.target.value)}
+              aria-label="Filter by tag"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 text-xs font-medium focus:outline-hidden focus:border-amber-500 cursor-pointer shadow-2xs"
+            >
+              <option value="all">All Tags</option>
+              {tags.map((t) => (
+                <option key={t.name} value={t.name}>
+                  #{t.name} ({t.count})
+                </option>
+              ))}
+            </select>
+          )}
 
           {/* Reset Filters button */}
           {isFiltered && (
@@ -119,14 +146,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         </div>
       </div>
 
-      {/* Category Pills Bar (Horizontal scroll on mobile) */}
+      {/* Category Pills Bar */}
       {categories.length > 1 && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
           <button
             onClick={() => onCategoryChange('all')}
             className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors cursor-pointer ${
               selectedCategory === 'all'
-                ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold'
+                ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold shadow-xs'
                 : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
             }`}
           >
@@ -139,13 +166,32 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               onClick={() => onCategoryChange(cat.name)}
               className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 selectedCategory.toLowerCase() === cat.name.toLowerCase()
-                  ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold'
+                  ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold shadow-xs'
                   : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
-              }`}
+            }`}
+          >
+            {cat.name} ({cat.count})
+          </button>
+        ))}
+        </div>
+      )}
+
+      {/* Active Filter Badges (e.g. active tag) */}
+      {selectedTag !== 'all' && (
+        <div className="flex items-center gap-2 text-xs pt-1">
+          <span className="text-stone-500">Filtered by tag:</span>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-900 dark:text-amber-300 font-mono text-xs font-semibold">
+            <TagIcon className="w-3 h-3 text-amber-600" />
+            #{selectedTag}
+            <button
+              onClick={() => onTagChange('all')}
+              className="ml-1 text-amber-700 hover:text-amber-950 dark:hover:text-white cursor-pointer"
+              title="Remove tag filter"
+              aria-label="Remove tag filter"
             >
-              {cat.name} ({cat.count})
+              <X className="w-3 h-3" />
             </button>
-          ))}
+          </span>
         </div>
       )}
 

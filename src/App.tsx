@@ -26,6 +26,7 @@ export const App: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedTag, setSelectedTag] = useState('all');
 
   // Load site.json via relative path
   useEffect(() => {
@@ -160,6 +161,21 @@ export const App: React.FC = () => {
       .sort((a, b) => b.count - a.count);
   }, [data]);
 
+  // Extract unique tags with project count
+  const tagsWithCounts = useMemo(() => {
+    if (!data?.projects) return [];
+    const map = new Map<string, number>();
+    data.projects.forEach((p) => {
+      p.tags?.forEach((t) => {
+        const clean = sanitizeText(t);
+        if (clean) map.set(clean, (map.get(clean) || 0) + 1);
+      });
+    });
+    return Array.from(map.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [data]);
+
   // Filter projects
   const filteredProjects = useMemo(() => {
     if (!data?.projects) return [];
@@ -174,6 +190,15 @@ export const App: React.FC = () => {
       if (selectedCategory !== 'all') {
         const pCat = sanitizeText(p.category).toLowerCase();
         if (pCat !== selectedCategory.toLowerCase()) return false;
+      }
+
+      // Tag filter
+      if (selectedTag !== 'all') {
+        const hasTag =
+          p.tags?.some(
+            (t) => sanitizeText(t).toLowerCase() === selectedTag.toLowerCase()
+          ) ?? false;
+        if (!hasTag) return false;
       }
 
       // Search query filter
@@ -194,7 +219,7 @@ export const App: React.FC = () => {
 
       return true;
     });
-  }, [data, searchQuery, selectedStatus, selectedCategory]);
+  }, [data, searchQuery, selectedStatus, selectedCategory, selectedTag]);
 
   const activeProject = useMemo(() => {
     if (!activeProjectId || !data?.projects) return null;
@@ -203,7 +228,12 @@ export const App: React.FC = () => {
   }, [activeProjectId, data]);
 
   // Find featured project for showcase spotlight if not filtered
-  const isDefaultView = searchQuery === '' && selectedStatus === 'all' && selectedCategory === 'all';
+  const isDefaultView =
+    searchQuery === '' &&
+    selectedStatus === 'all' &&
+    selectedCategory === 'all' &&
+    selectedTag === 'all';
+
   const spotlightProject = useMemo(() => {
     if (!isDefaultView || viewMode === 'table') return null;
     return filteredProjects.find((p) => p.featured) || null;
@@ -222,6 +252,13 @@ export const App: React.FC = () => {
 
   const navigateHome = () => {
     window.location.hash = '#/';
+  };
+
+  const handleTagClick = (tag: string) => {
+    setSelectedTag(tag);
+    setActiveProjectId(null);
+    window.location.hash = '#/';
+    document.getElementById('projects-section')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   if (loading) {
@@ -249,6 +286,14 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 transition-colors selection:bg-amber-500/20 selection:text-amber-900 dark:selection:text-amber-200">
+      {/* Skip to Content for Keyboard and Screen Reader Accessibility */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 z-50 px-4 py-2 bg-amber-600 text-white rounded-lg font-semibold shadow-lg text-xs"
+      >
+        Skip to main content
+      </a>
+
       {/* Dynamic Navbar */}
       <Navbar
         company={data.company}
@@ -256,14 +301,16 @@ export const App: React.FC = () => {
         onNavigateHome={navigateHome}
       />
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         {activeProjectId ? (
           activeProject ? (
             <ProjectDetail
               project={activeProject}
               allProjects={data.projects || []}
+              contactEmail={data.company?.contact?.email}
               onBack={navigateHome}
               onNavigateProject={navigateToProject}
+              onTagClick={handleTagClick}
             />
           ) : (
             <div className="max-w-2xl mx-auto px-4 py-16 text-center">
@@ -281,7 +328,7 @@ export const App: React.FC = () => {
           )
         ) : (
           <>
-            {/* High-Clarity Hero Section */}
+            {/* High-Clarity Hero Section with Status Usability Guide */}
             <Hero
               company={data.company}
               projects={data.projects || []}
@@ -311,7 +358,7 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
-              {/* Filter and Search Bar with Category Pills & View Switcher */}
+              {/* Filter and Search Bar with Category Pills, Tag Select & View Switcher */}
               <FilterBar
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
@@ -319,7 +366,10 @@ export const App: React.FC = () => {
                 onStatusChange={setSelectedStatus}
                 selectedCategory={selectedCategory}
                 onCategoryChange={setSelectedCategory}
+                selectedTag={selectedTag}
+                onTagChange={setSelectedTag}
                 categories={categoriesWithCounts}
+                tags={tagsWithCounts}
                 statuses={availableStatuses}
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
@@ -329,6 +379,7 @@ export const App: React.FC = () => {
                   setSearchQuery('');
                   setSelectedStatus('all');
                   setSelectedCategory('all');
+                  setSelectedTag('all');
                 }}
               />
 
@@ -358,6 +409,7 @@ export const App: React.FC = () => {
                           key={project.id}
                           project={project}
                           onOpenDetail={navigateToProject}
+                          onTagClick={handleTagClick}
                         />
                       ))}
                     </div>

@@ -24,23 +24,30 @@ import {
   Share2,
   Globe,
   Link as LinkIcon,
+  ChevronRight,
+  Mail,
 } from 'lucide-react';
 
 interface ProjectDetailProps {
   project: Project;
   allProjects: Project[];
+  contactEmail?: string | null;
   onBack: () => void;
   onNavigateProject: (id: string) => void;
+  onTagClick?: (tag: string) => void;
 }
 
 export const ProjectDetail: React.FC<ProjectDetailProps> = ({
   project,
   allProjects,
+  contactEmail,
   onBack,
   onNavigateProject,
+  onTagClick,
 }) => {
   const [copiedInstall, setCopiedInstall] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
   const [imageError, setImageError] = useState(false);
 
   // Reset state when active project changes
@@ -48,6 +55,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
     setImageError(false);
     setCopiedInstall(false);
     setCopiedLink(false);
+    setCopiedId(false);
   }, [project.id, project.image]);
 
   const id = sanitizeText(project.id);
@@ -115,6 +123,12 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
+  const copyId = () => {
+    navigator.clipboard.writeText(id);
+    setCopiedId(true);
+    setTimeout(() => setCopiedId(false), 2000);
+  };
+
   const getLinkIcon = (kind: string | null | undefined) => {
     const k = sanitizeText(kind).toLowerCase();
     switch (k) {
@@ -147,16 +161,35 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-fadeIn min-w-0">
-      {/* Top Navigation & Breadcrumb */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8 min-w-0">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-stone-700 dark:text-stone-300 hover:text-amber-600 dark:hover:text-amber-400 p-2 -ml-2 rounded-lg hover:bg-stone-200/50 dark:hover:bg-stone-800/50 transition-colors cursor-pointer"
-          aria-label="Back to all projects"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>All Projects</span>
-        </button>
+      {/* Top Breadcrumb Navigation */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center justify-between gap-4 mb-8 min-w-0">
+        <div className="flex items-center gap-1.5 text-xs text-stone-600 dark:text-stone-400 font-medium min-w-0">
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-1 text-stone-800 dark:text-stone-200 hover:text-amber-600 dark:hover:text-amber-400 font-semibold transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Catalog</span>
+          </button>
+
+          {parentProject && (
+            <>
+              <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+              <button
+                onClick={() => onNavigateProject(parentProject.id)}
+                className="hover:text-amber-600 dark:hover:text-amber-400 transition-colors cursor-pointer truncate max-w-[140px] sm:max-w-[200px]"
+                title={`Parent: ${parentProject.name}`}
+              >
+                {parentProject.name}
+              </button>
+            </>
+          )}
+
+          <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+          <span className="text-stone-950 dark:text-white font-bold truncate max-w-[160px] sm:max-w-[240px]">
+            {name}
+          </span>
+        </div>
 
         <div className="flex items-center gap-2">
           {/* Share / Copy link button */}
@@ -180,11 +213,23 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
             )}
           </button>
 
-          <span className="text-xs font-mono text-stone-400 dark:text-stone-500 bg-stone-100 dark:bg-stone-800 px-2 py-1 rounded">
-            id: {id}
-          </span>
+          {/* Copy ID button */}
+          <button
+            onClick={copyId}
+            type="button"
+            className="inline-flex items-center gap-1 text-xs font-mono text-stone-600 dark:text-stone-400 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 px-2 py-1 rounded transition-colors cursor-pointer"
+            title="Click to copy project ID"
+            aria-label={`Copy project ID ${id}`}
+          >
+            <span>id: {id}</span>
+            {copiedId ? (
+              <Check className="w-3 h-3 text-emerald-500" />
+            ) : (
+              <Copy className="w-3 h-3 opacity-60" />
+            )}
+          </button>
         </div>
-      </div>
+      </nav>
 
       {/* Main Header */}
       <header className="mb-8 min-w-0">
@@ -197,32 +242,32 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
             <span>{statusInfo.label}</span>
           </span>
 
-          <span className="text-xs font-medium text-stone-600 dark:text-stone-400 bg-stone-100 dark:bg-stone-800 px-3 py-1 rounded-full">
+          <span className="text-xs font-medium text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 px-3 py-1 rounded-full">
             {statusInfo.usageToday}
           </span>
 
           {project.featured && (
             <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300">
               <Sparkles className="w-3 h-3" />
-              Featured
+              Featured Flagship
             </span>
           )}
 
           {category && (
-            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-stone-200/70 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-stone-200/70 dark:bg-stone-800 text-stone-800 dark:text-stone-200">
               {category}
             </span>
           )}
 
           {license && (
-            <span className="inline-flex items-center gap-1 text-xs text-stone-500 dark:text-stone-400 px-2.5 py-1 rounded-full border border-stone-200 dark:border-stone-800">
+            <span className="inline-flex items-center gap-1 text-xs text-stone-600 dark:text-stone-400 px-2.5 py-1 rounded-full border border-stone-200 dark:border-stone-800">
               <Shield className="w-3 h-3" />
               <span>License: {license}</span>
             </span>
           )}
 
           {updated && (
-            <span className="inline-flex items-center gap-1 text-xs text-stone-500 dark:text-stone-400 px-2.5 py-1 rounded-full border border-stone-200 dark:border-stone-800">
+            <span className="inline-flex items-center gap-1 text-xs text-stone-600 dark:text-stone-400 px-2.5 py-1 rounded-full border border-stone-200 dark:border-stone-800">
               <Calendar className="w-3 h-3" />
               <span>Updated: {updated}</span>
             </span>
@@ -244,7 +289,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
         {/* Status note */}
         {statusNote && (
           <div className="p-3.5 rounded-xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-sm text-stone-700 dark:text-stone-300 italic break-words-safe mb-6 min-w-0">
-            <span className="font-semibold not-italic">Status Note: </span>
+            <span className="font-semibold not-italic text-stone-900 dark:text-white">Status Note: </span>
             {statusNote}
           </div>
         )}
@@ -269,7 +314,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           {/* Summary Card */}
           {summary && (
             <section className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800/80 shadow-2xs min-w-0">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-2">
                 Overview & Summary
               </h2>
               <p className="text-base text-stone-800 dark:text-stone-200 leading-relaxed break-words-safe">
@@ -281,7 +326,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           {/* Description */}
           {descParagraphs.length > 0 && (
             <section className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800/80 shadow-2xs min-w-0">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-4">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-4">
                 Detailed Description
               </h2>
               <div className="space-y-4 text-sm sm:text-base text-stone-700 dark:text-stone-300 leading-relaxed break-words-safe">
@@ -295,7 +340,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           {/* Highlights */}
           {validHighlights.length > 0 && (
             <section className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800/80 shadow-2xs min-w-0">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-4">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-4">
                 Key Metrics & Highlights
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
@@ -307,10 +352,10 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
                       key={i}
                       className="p-4 rounded-xl bg-stone-50 dark:bg-stone-950/60 border border-stone-200/60 dark:border-stone-800/60 min-w-0"
                     >
-                      <div className="text-xl sm:text-2xl font-extrabold text-stone-950 dark:text-white break-words-safe">
+                      <div className="text-xl sm:text-2xl font-mono font-extrabold text-stone-950 dark:text-white break-words-safe">
                         {val}
                       </div>
-                      <div className="text-xs text-stone-500 dark:text-stone-400 mt-1 break-words-safe">
+                      <div className="text-xs text-stone-600 dark:text-stone-400 mt-1 break-words-safe">
                         {lbl}
                       </div>
                     </div>
@@ -323,7 +368,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           {/* Features */}
           {validFeatures.length > 0 && (
             <section className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800/80 shadow-2xs min-w-0">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-4">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-4">
                 Key Features
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
@@ -385,7 +430,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           {/* Target Audience */}
           {audience && (
             <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800/80 shadow-2xs min-w-0">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2 flex items-center gap-1.5">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-2 flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5" />
                 Target Audience
               </h2>
@@ -398,7 +443,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           {/* Links (strictly validated with isSafeUrl) */}
           {validLinks.length > 0 && (
             <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800/80 shadow-2xs min-w-0">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-3">
                 Resources & Documentation
               </h2>
               <div className="space-y-2 min-w-0">
@@ -412,7 +457,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
                     return (
                       <div
                         key={idx}
-                        className="flex items-center justify-between p-2.5 rounded-xl bg-stone-100 dark:bg-stone-800/50 text-xs text-stone-500 dark:text-stone-400 min-w-0"
+                        className="flex items-center justify-between p-2.5 rounded-xl bg-stone-100 dark:bg-stone-800/50 text-xs text-stone-600 dark:text-stone-400 min-w-0"
                       >
                         <span className="font-medium break-words-safe">{label}</span>
                         <span className="text-[10px] text-stone-400 ml-2 shrink-0">Plain text</span>
@@ -443,7 +488,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           {/* Project Hierarchy / Relations */}
           {(parentProject || parentId || childProjects.length > 0) && (
             <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800/80 shadow-2xs min-w-0">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3 flex items-center gap-1.5">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-3 flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5" />
                 Related Projects
               </h2>
@@ -451,7 +496,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
               {/* Parent Project */}
               {parentId && (
                 <div className="mb-4 min-w-0">
-                  <div className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1">
+                  <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1">
                     Part of / Parent Project:
                   </div>
                   {parentProject ? (
@@ -473,7 +518,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
               {/* Child Projects */}
               {childProjects.length > 0 && (
                 <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1.5">
+                  <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 mb-1.5">
                     Sub-projects & Extensions:
                   </div>
                   <div className="space-y-1.5 min-w-0">
@@ -493,22 +538,42 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
             </div>
           )}
 
-          {/* Tags */}
+          {/* Clickable Project Tags */}
           {validTags.length > 0 && (
             <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800/80 shadow-2xs min-w-0">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 mb-2">
                 Project Tags
               </h2>
               <div className="flex flex-wrap gap-1.5 min-w-0">
                 {validTags.map((tag, idx) => (
-                  <span
+                  <button
                     key={idx}
-                    className="text-xs font-medium px-2.5 py-1 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 break-words-safe"
+                    type="button"
+                    onClick={() => onTagClick?.(tag)}
+                    className="text-xs font-mono font-medium px-2.5 py-1 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-amber-500/15 hover:text-amber-800 dark:hover:text-amber-300 transition-colors cursor-pointer break-words-safe"
+                    title={`View all projects with tag #${tag}`}
                   >
                     #{tag}
-                  </span>
+                  </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Contact help card if email is present */}
+          {contactEmail && (
+            <div className="p-4 rounded-2xl bg-stone-100/70 dark:bg-stone-900/60 border border-stone-200/60 dark:border-stone-800/60 text-xs text-stone-600 dark:text-stone-400">
+              <div className="flex items-center gap-1.5 font-semibold text-stone-800 dark:text-stone-200 mb-1">
+                <Mail className="w-3.5 h-3.5 text-amber-600" />
+                <span>Questions about this project?</span>
+              </div>
+              <p className="mb-2">Reach out to the maintainers directly:</p>
+              <a
+                href={`mailto:${contactEmail}`}
+                className="font-mono text-amber-700 dark:text-amber-400 hover:underline"
+              >
+                {contactEmail}
+              </a>
             </div>
           )}
         </div>
