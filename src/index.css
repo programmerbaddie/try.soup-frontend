@@ -4,6 +4,12 @@
   html {
     scroll-behavior: smooth;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow-x: hidden;
+  }
+
+  body {
+    overflow-x: hidden;
+    min-width: 320px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -25,9 +31,26 @@
   }
 }
 
-/* Ensure no text overflows or breaks layout */
+/* Ensure no unbroken text overflows or breaks layout */
 .break-words-safe {
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   word-break: break-word;
   hyphens: auto;
+  min-width: 0;
+}
+
+/* Subtle animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

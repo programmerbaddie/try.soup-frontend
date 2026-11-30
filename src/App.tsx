@@ -48,11 +48,11 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Parse hash route
+  // Parse hash route (supports #/projects/<id>, #projects/<id>, etc.)
   useEffect(() => {
     const handleHashChange = () => {
-      const hash = window.location.hash;
-      const match = hash.match(/^#\/projects\/([^/?#]+)/);
+      const hash = window.location.hash || '';
+      const match = hash.match(/^#\/?projects\/([^/?#]+)/i);
       if (match && match[1]) {
         setActiveProjectId(decodeURIComponent(match[1]));
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -69,10 +69,13 @@ export const App: React.FC = () => {
   // Update document.title dynamically
   useEffect(() => {
     if (!data) return;
-    const companyName = sanitizeText(data.company?.name) || 'Soup';
+    const companyName = sanitizeText(data.company?.name) || 'Ecosystem';
 
     if (activeProjectId) {
-      const activeProj = data.projects?.find((p) => p.id === activeProjectId);
+      const target = activeProjectId.toLowerCase();
+      const activeProj = data.projects?.find(
+        (p) => p.id && p.id.toLowerCase() === target
+      );
       const projName = sanitizeText(activeProj?.name);
       document.title = projName ? `${projName} — ${companyName}` : companyName;
     } else {
@@ -92,7 +95,9 @@ export const App: React.FC = () => {
         document.activeElement?.tagName !== 'INPUT'
       ) {
         e.preventDefault();
-        const searchInput = document.querySelector('input[type="text"]') as HTMLInputElement | null;
+        const searchInput = document.querySelector(
+          'input[type="text"]'
+        ) as HTMLInputElement | null;
         searchInput?.focus();
       }
     };
@@ -100,6 +105,40 @@ export const App: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeProjectId]);
+
+  // Dynamic available statuses from data
+  const availableStatuses = useMemo(() => {
+    if (!data?.projects) return [];
+    const standardMap = new Map<string, string>([
+      ['released', 'Released (Ready today)'],
+      ['beta', 'Beta'],
+      ['in_development', 'In Development'],
+      ['archived', 'Archived'],
+    ]);
+    const found = new Set<string>();
+    data.projects.forEach((p) => {
+      const s = sanitizeText(p.status).toLowerCase();
+      if (s) found.add(s);
+    });
+
+    const list: { id: string; label: string }[] = [];
+    standardMap.forEach((label, id) => {
+      if (found.has(id)) {
+        list.push({ id, label });
+        found.delete(id);
+      }
+    });
+
+    // Custom or unknown status options (e.g. sunset_2027)
+    found.forEach((customStatus) => {
+      list.push({
+        id: customStatus,
+        label: customStatus,
+      });
+    });
+
+    return list;
+  }, [data]);
 
   // Extract unique categories for filter
   const categories = useMemo(() => {
@@ -124,8 +163,8 @@ export const App: React.FC = () => {
 
       // Category filter
       if (selectedCategory !== 'all') {
-        const pCat = sanitizeText(p.category);
-        if (pCat !== selectedCategory) return false;
+        const pCat = sanitizeText(p.category).toLowerCase();
+        if (pCat !== selectedCategory.toLowerCase()) return false;
       }
 
       // Search query filter
@@ -136,7 +175,8 @@ export const App: React.FC = () => {
         const sumMatch = sanitizeText(p.summary).toLowerCase().includes(q);
         const audMatch = sanitizeText(p.audience).toLowerCase().includes(q);
         const idMatch = sanitizeText(p.id).toLowerCase().includes(q);
-        const tagsMatch = p.tags?.some((t) => sanitizeText(t).toLowerCase().includes(q)) ?? false;
+        const tagsMatch =
+          p.tags?.some((t) => sanitizeText(t).toLowerCase().includes(q)) ?? false;
         if (!nameMatch && !tagMatch && !sumMatch && !audMatch && !idMatch && !tagsMatch) {
           return false;
         }
@@ -148,7 +188,8 @@ export const App: React.FC = () => {
 
   const activeProject = useMemo(() => {
     if (!activeProjectId || !data?.projects) return null;
-    return data.projects.find((p) => p.id === activeProjectId) || null;
+    const target = activeProjectId.toLowerCase();
+    return data.projects.find((p) => p.id && p.id.toLowerCase() === target) || null;
   }, [activeProjectId, data]);
 
   const navigateToProject = (id: string) => {
@@ -183,7 +224,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 transition-colors">
+    <div className="min-h-screen flex flex-col bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 transition-colors selection:bg-amber-500/20 selection:text-amber-900 dark:selection:text-amber-200">
       {/* Dynamic Navbar */}
       <Navbar
         company={data.company}
@@ -203,12 +244,12 @@ export const App: React.FC = () => {
           ) : (
             <div className="max-w-2xl mx-auto px-4 py-16 text-center">
               <h2 className="text-2xl font-bold mb-2">Project Not Found</h2>
-              <p className="text-sm text-stone-500 mb-6">
+              <p className="text-sm text-stone-500 mb-6 break-words-safe">
                 No project with id "{activeProjectId}" was found in the data catalog.
               </p>
               <button
                 onClick={navigateHome}
-                className="px-4 py-2 rounded-xl bg-stone-900 text-white dark:bg-white dark:text-stone-900 text-sm font-semibold hover:opacity-90 transition-opacity"
+                className="px-4 py-2 rounded-xl bg-stone-900 text-white dark:bg-white dark:text-stone-900 text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
               >
                 Back to All Projects
               </button>
@@ -219,7 +260,7 @@ export const App: React.FC = () => {
             {/* High-Clarity Hero Section */}
             <Hero
               company={data.company}
-              projectCount={data.projects?.length || 0}
+              projects={data.projects || []}
               onExploreClick={() => {
                 document
                   .getElementById('projects-section')
@@ -252,6 +293,7 @@ export const App: React.FC = () => {
                 selectedCategory={selectedCategory}
                 onCategoryChange={setSelectedCategory}
                 categories={categories}
+                statuses={availableStatuses}
                 totalProjects={data.projects?.length || 0}
                 filteredCount={filteredProjects.length}
                 onResetFilters={() => {
@@ -278,7 +320,7 @@ export const App: React.FC = () => {
                     No projects match your filter criteria.
                   </p>
                   <p className="text-xs text-stone-500 mt-1">
-                    Try adjusting your search terms or clearing the status filter.
+                    Try adjusting your search terms or clearing the active filters.
                   </p>
                 </div>
               )}
