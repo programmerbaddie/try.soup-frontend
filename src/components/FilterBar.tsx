@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, X, SlidersHorizontal } from 'lucide-react';
+import { Search, X, LayoutGrid, List } from 'lucide-react';
 
 interface FilterBarProps {
   searchQuery: string;
@@ -8,8 +8,10 @@ interface FilterBarProps {
   onStatusChange: (status: string) => void;
   selectedCategory: string;
   onCategoryChange: (category: string) => void;
-  categories: string[];
+  categories: { name: string; count: number }[];
   statuses: { id: string; label: string }[];
+  viewMode: 'grid' | 'table';
+  onViewModeChange: (mode: 'grid' | 'table') => void;
   totalProjects: number;
   filteredCount: number;
   onResetFilters: () => void;
@@ -24,6 +26,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   onCategoryChange,
   categories,
   statuses,
+  viewMode,
+  onViewModeChange,
   totalProjects,
   filteredCount,
   onResetFilters,
@@ -31,8 +35,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   const isFiltered = searchQuery !== '' || selectedStatus !== 'all' || selectedCategory !== 'all';
 
   return (
-    <div className="py-6 border-b border-stone-200/60 dark:border-stone-800/60">
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+    <div className="py-6 border-b border-stone-200/60 dark:border-stone-800/60 space-y-4">
+      {/* Search Bar + Controls */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Search input */}
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
@@ -40,7 +45,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search projects, tags, or features... (Press / to focus)"
+            placeholder="Search projects, tags, features, or CLI commands... (/)"
             aria-label="Search projects"
             className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 text-sm focus:outline-hidden focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors shadow-2xs"
           />
@@ -55,9 +60,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           )}
         </div>
 
-        {/* Filter controls */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Status Select (Dynamic + Standard) */}
+        {/* Status filter & View Switcher */}
+        <div className="flex items-center gap-2">
+          {/* Status Select */}
           <select
             value={selectedStatus}
             onChange={(e) => onStatusChange(e.target.value)}
@@ -72,46 +77,87 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             ))}
           </select>
 
-          {/* Category Select (Dynamic) */}
-          {categories.length > 0 && (
-            <select
-              value={selectedCategory}
-              onChange={(e) => onCategoryChange(e.target.value)}
-              aria-label="Filter by category"
-              className="px-3 py-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 text-xs font-medium focus:outline-hidden focus:border-amber-500 cursor-pointer shadow-2xs"
-            >
-              <option value="all">All Categories</option>
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {/* Reset button if filter is active */}
+          {/* Reset Filters button */}
           {isFiltered && (
             <button
               onClick={onResetFilters}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 transition-colors cursor-pointer"
               aria-label="Reset all filters"
             >
               <X className="w-3.5 h-3.5" />
-              <span>Reset Filters</span>
+              <span>Reset</span>
             </button>
           )}
+
+          {/* View Mode Toggle (Grid vs Table) */}
+          <div className="flex items-center border border-stone-200 dark:border-stone-800 rounded-xl bg-white dark:bg-stone-900 p-0.5 shadow-2xs">
+            <button
+              onClick={() => onViewModeChange('grid')}
+              title="Card Grid View"
+              aria-label="Switch to Card Grid View"
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  : 'text-stone-400 hover:text-stone-700 dark:hover:text-stone-200'
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => onViewModeChange('table')}
+              title="Compact Table View"
+              aria-label="Switch to Compact Table View"
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                viewMode === 'table'
+                  ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                  : 'text-stone-400 hover:text-stone-700 dark:hover:text-stone-200'
+              }`}
+            >
+              <List className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* Category Pills Bar (Horizontal scroll on mobile) */}
+      {categories.length > 1 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
+          <button
+            onClick={() => onCategoryChange('all')}
+            className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              selectedCategory === 'all'
+                ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold'
+                : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
+            }`}
+          >
+            All Disciplines ({totalProjects})
+          </button>
+
+          {categories.map((cat) => (
+            <button
+              key={cat.name}
+              onClick={() => onCategoryChange(cat.name)}
+              className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                selectedCategory.toLowerCase() === cat.name.toLowerCase()
+                  ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold'
+                  : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
+              }`}
+            >
+              {cat.name} ({cat.count})
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Showing count indicator */}
-      <div className="mt-3 flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
+      <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 pt-1">
         <div>
           Showing <span className="font-semibold text-stone-900 dark:text-stone-200">{filteredCount}</span> of{' '}
           <span className="font-semibold text-stone-900 dark:text-stone-200">{totalProjects}</span> projects
         </div>
         {isFiltered && (
           <div className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
-            Active filters applied
+            Filtered results
           </div>
         )}
       </div>

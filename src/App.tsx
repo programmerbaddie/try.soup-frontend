@@ -5,7 +5,10 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { FilterBar } from './components/FilterBar';
 import { ProjectCard } from './components/ProjectCard';
+import { ProjectSpotlight } from './components/ProjectSpotlight';
+import { ProjectTableView } from './components/ProjectTableView';
 import { ProjectDetail } from './components/ProjectDetail';
+import { SocialDock } from './components/SocialDock';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -15,6 +18,9 @@ export const App: React.FC = () => {
 
   // Routing state
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+
+  // View state
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 
   // Filters state
   const [searchQuery, setSearchQuery] = useState('');
@@ -129,7 +135,6 @@ export const App: React.FC = () => {
       }
     });
 
-    // Custom or unknown status options (e.g. sunset_2027)
     found.forEach((customStatus) => {
       list.push({
         id: customStatus,
@@ -140,15 +145,19 @@ export const App: React.FC = () => {
     return list;
   }, [data]);
 
-  // Extract unique categories for filter
-  const categories = useMemo(() => {
+  // Extract unique categories with project count
+  const categoriesWithCounts = useMemo(() => {
     if (!data?.projects) return [];
-    const set = new Set<string>();
+    const map = new Map<string, number>();
     data.projects.forEach((p) => {
       const cat = sanitizeText(p.category);
-      if (cat) set.add(cat);
+      if (cat) {
+        map.set(cat, (map.get(cat) || 0) + 1);
+      }
     });
-    return Array.from(set).sort();
+    return Array.from(map.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
   }, [data]);
 
   // Filter projects
@@ -175,9 +184,10 @@ export const App: React.FC = () => {
         const sumMatch = sanitizeText(p.summary).toLowerCase().includes(q);
         const audMatch = sanitizeText(p.audience).toLowerCase().includes(q);
         const idMatch = sanitizeText(p.id).toLowerCase().includes(q);
+        const installMatch = sanitizeText(p.install).toLowerCase().includes(q);
         const tagsMatch =
           p.tags?.some((t) => sanitizeText(t).toLowerCase().includes(q)) ?? false;
-        if (!nameMatch && !tagMatch && !sumMatch && !audMatch && !idMatch && !tagsMatch) {
+        if (!nameMatch && !tagMatch && !sumMatch && !audMatch && !idMatch && !tagsMatch && !installMatch) {
           return false;
         }
       }
@@ -192,6 +202,20 @@ export const App: React.FC = () => {
     return data.projects.find((p) => p.id && p.id.toLowerCase() === target) || null;
   }, [activeProjectId, data]);
 
+  // Find featured project for showcase spotlight if not filtered
+  const isDefaultView = searchQuery === '' && selectedStatus === 'all' && selectedCategory === 'all';
+  const spotlightProject = useMemo(() => {
+    if (!isDefaultView || viewMode === 'table') return null;
+    return filteredProjects.find((p) => p.featured) || null;
+  }, [filteredProjects, isDefaultView, viewMode]);
+
+  const gridProjects = useMemo(() => {
+    if (spotlightProject && isDefaultView && viewMode === 'grid') {
+      return filteredProjects.filter((p) => p.id !== spotlightProject.id);
+    }
+    return filteredProjects;
+  }, [filteredProjects, spotlightProject, isDefaultView, viewMode]);
+
   const navigateToProject = (id: string) => {
     window.location.hash = `#/projects/${id}`;
   };
@@ -204,7 +228,7 @@ export const App: React.FC = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4">
         <Loader2 className="w-8 h-8 text-amber-500 animate-spin mb-3" />
-        <p className="text-sm text-stone-500">Loading catalog data...</p>
+        <p className="text-sm font-mono text-stone-500">Loading catalog data...</p>
       </div>
     );
   }
@@ -212,7 +236,7 @@ export const App: React.FC = () => {
   if (error || !data) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4 text-center">
-        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 max-w-md">
+        <div className="p-5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 max-w-md shadow-xs">
           <AlertTriangle className="w-8 h-8 mx-auto mb-2" />
           <h1 className="text-base font-bold mb-1">Failed to Load</h1>
           <p className="text-xs text-stone-600 dark:text-stone-300">
@@ -249,7 +273,7 @@ export const App: React.FC = () => {
               </p>
               <button
                 onClick={navigateHome}
-                className="px-4 py-2 rounded-xl bg-stone-900 text-white dark:bg-white dark:text-stone-900 text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-stone-900 text-white dark:bg-white dark:text-stone-900 text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
               >
                 Back to All Projects
               </button>
@@ -275,16 +299,19 @@ export const App: React.FC = () => {
             >
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-2">
                 <div>
-                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-950 dark:text-white">
-                    Projects Catalog
+                  <div className="text-xs font-mono font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">
+                    Complete Catalog
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-950 dark:text-white">
+                    Open Source Projects & Tools
                   </h2>
                   <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
-                    Explore all open-source tools, techniques, and applications.
+                    All tools load dynamically from catalog. Every project is displayed without pagination.
                   </p>
                 </div>
               </div>
 
-              {/* Filter and Search Bar */}
+              {/* Filter and Search Bar with Category Pills & View Switcher */}
               <FilterBar
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
@@ -292,8 +319,10 @@ export const App: React.FC = () => {
                 onStatusChange={setSelectedStatus}
                 selectedCategory={selectedCategory}
                 onCategoryChange={setSelectedCategory}
-                categories={categories}
+                categories={categoriesWithCounts}
                 statuses={availableStatuses}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
                 totalProjects={data.projects?.length || 0}
                 filteredCount={filteredProjects.length}
                 onResetFilters={() => {
@@ -303,17 +332,37 @@ export const App: React.FC = () => {
                 }}
               />
 
-              {/* Project Grid */}
+              {/* Project Presentation */}
               {filteredProjects.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 pt-6">
-                  {filteredProjects.map((project) => (
-                    <ProjectCard
-                      key={project.id}
-                      project={project}
+                viewMode === 'table' ? (
+                  <div className="pt-6">
+                    <ProjectTableView
+                      projects={filteredProjects}
                       onOpenDetail={navigateToProject}
                     />
-                  ))}
-                </div>
+                  </div>
+                ) : (
+                  <div className="pt-6">
+                    {/* Featured Spotlight Card if applicable */}
+                    {spotlightProject && (
+                      <ProjectSpotlight
+                        project={spotlightProject}
+                        onOpenDetail={navigateToProject}
+                      />
+                    )}
+
+                    {/* Standard Project Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                      {gridProjects.map((project) => (
+                        <ProjectCard
+                          key={project.id}
+                          project={project}
+                          onOpenDetail={navigateToProject}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )
               ) : (
                 <div className="py-16 text-center">
                   <p className="text-base font-semibold text-stone-700 dark:text-stone-300">
@@ -325,19 +374,22 @@ export const App: React.FC = () => {
                 </div>
               )}
             </section>
+
+            {/* Dedicated Community & Social Channels Showcase */}
+            <SocialDock links={data.company?.links} variant="section" />
           </>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="mt-auto border-t border-stone-200/80 dark:border-stone-800/80 bg-white/50 dark:bg-stone-950/50 py-8">
+      <footer className="border-t border-stone-200/80 dark:border-stone-800/80 bg-white dark:bg-stone-950 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400">
           <div>
             © {new Date().getFullYear()} {sanitizeText(data.company?.name) || 'Soup'}. All rights reserved.
           </div>
           <div className="flex items-center gap-4">
-            <span className="font-mono text-[11px]">
-              Offline-ready • 0 external requests
+            <span className="font-mono text-[11px] text-stone-400">
+              Offline-ready • 0 external requests • Relative dynamic loading
             </span>
           </div>
         </div>
