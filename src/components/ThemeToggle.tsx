@@ -34,24 +34,56 @@ export const ThemeToggle: React.FC = () => {
     return () => mediaQuery.removeEventListener('change', listener);
   }, [theme]);
 
-  const cycleTheme = () => {
-    if (theme === 'system') setTheme('dark');
-    else if (theme === 'dark') setTheme('light');
-    else setTheme('system');
-  };
-
   return (
-    <button
-      onClick={cycleTheme}
-      type="button"
-      title={`Theme: ${theme} (click to change)`}
-      aria-label={`Current theme is ${theme}. Click to switch theme.`}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-white/70 dark:bg-stone-900/70 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium transition-colors shadow-xs"
-    >
-      {theme === 'system' && <Monitor className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
-      {theme === 'light' && <Sun className="w-3.5 h-3.5 text-amber-500" />}
-      {theme === 'dark' && <Moon className="w-3.5 h-3.5 text-indigo-400" />}
-      <span className="capitalize">{theme}</span>
-    </button>
+    <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-1 shadow-2xs">
+      <span className="text-[11px] font-mono text-stone-600 dark:text-stone-400 px-2 font-medium hidden sm:inline">
+        Appearance:
+      </span>
+
+      <button
+        type="button"
+        onClick={() => setTheme('light')}
+        title="Light theme"
+        aria-label="Set light theme"
+        className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+          theme === 'light'
+            ? 'bg-white text-stone-950 shadow-xs dark:bg-stone-800 dark:text-white font-semibold'
+            : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+        }`}
+      >
+        <Sun className="w-3.5 h-3.5 text-amber-500" />
+        <span className="text-[11px]">Light</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setTheme('dark')}
+        title="Dark theme"
+        aria-label="Set dark theme"
+        className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+          theme === 'dark'
+            ? 'bg-white text-stone-950 shadow-xs dark:bg-stone-800 dark:text-white font-semibold'
+            : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+        }`}
+      >
+        <Moon className="w-3.5 h-3.5 text-indigo-400" />
+        <span className="text-[11px]">Dark</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setTheme('system')}
+        title="Follow system appearance setting"
+        aria-label="Follow system appearance"
+        className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+          theme === 'system'
+            ? 'bg-white text-stone-950 shadow-xs dark:bg-stone-800 dark:text-white font-semibold'
+            : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+        }`}
+      >
+        <Monitor className="w-3.5 h-3.5 text-stone-500" />
+        <span className="text-[11px]">Auto</span>
+      </button>
+    </div>
   );
 };

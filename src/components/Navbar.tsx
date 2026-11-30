@@ -3,6 +3,7 @@ import { Company } from '../types';
 import { sanitizeText } from '../utils/security';
 import { ThemeToggle } from './ThemeToggle';
 import { SocialDock } from './SocialDock';
+import { BrandLogo } from './BrandLogo';
 import { Layers } from 'lucide-react';
 
 interface NavbarProps {
@@ -20,14 +21,10 @@ export const Navbar: React.FC<NavbarProps> = ({ company, activeProjectId, onNavi
         {/* Brand / Logo */}
         <button
           onClick={onNavigateHome}
-          className="flex items-center gap-2.5 text-left group focus:outline-hidden cursor-pointer"
+          className="flex items-center gap-3 text-left group focus:outline-hidden cursor-pointer"
           aria-label={`${companyName} Home`}
         >
-          <div className="w-8 h-8 rounded-xl bg-linear-to-br from-amber-500 via-orange-500 to-amber-600 flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform">
-            <span className="font-extrabold text-base leading-none">
-              {companyName.charAt(0).toUpperCase()}
-            </span>
-          </div>
+          <BrandLogo companyName={companyName} />
           <div>
             <div className="font-bold text-stone-950 dark:text-white tracking-tight flex items-center gap-2 text-base">
               <span>{companyName}</span>
@@ -39,26 +36,15 @@ export const Navbar: React.FC<NavbarProps> = ({ company, activeProjectId, onNavi
         </button>
 
         {/* Right Nav actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Back to all projects button if in detail view */}
-          {activeProjectId && (
-            <button
-              onClick={onNavigateHome}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-colors cursor-pointer"
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Catalog</span>
-            </button>
-          )}
-
+        <div className="flex items-center gap-2 sm:gap-4">
           {/* Social Links Dock in Navbar */}
-          <div className="hidden sm:flex items-center">
+          <div className="hidden md:flex items-center">
             <SocialDock links={company.links} variant="navbar" />
           </div>
 
-          <div className="h-4 w-px bg-stone-200 dark:bg-stone-800 hidden sm:block" />
+          <div className="h-4 w-px bg-stone-200 dark:bg-stone-800 hidden md:block" />
 
-          {/* Theme switcher */}
+          {/* Theme / Appearance switcher */}
           <ThemeToggle />
         </div>
       </div>
