@@ -29,7 +29,7 @@ export const App: React.FC = () => {
   // Load site.json via relative path
   useEffect(() => {
     let mounted = true;
-    fetch('./site.json')
+    fetch('./site.json', { cache: 'no-store' })
       .then((res) => {
         if (!res.ok) {
           throw new Error(`Failed to load site.json: HTTP ${res.status}`);
@@ -272,7 +272,6 @@ export const App: React.FC = () => {
       {/* Dynamic Navbar with Authentic Brand Logo & Appearance Switcher */}
       <Navbar
         company={data.company}
-        activeProjectId={activeProjectId}
         onNavigateHome={() => {
           window.location.hash = '#/';
         }}
@@ -329,8 +328,8 @@ export const App: React.FC = () => {
           />
 
           {/* Interactive Project Showcase */}
-          {filteredProjects.length > 0 ? (
-            viewMode === 'table' ? (
+          {(filteredProjects.length > 0 || activeProjectId) ? (
+            viewMode === 'table' && !activeProjectId ? (
               <div className="pt-6">
                 <ProjectTableView
                   projects={filteredProjects}
@@ -345,6 +344,10 @@ export const App: React.FC = () => {
                   activeProjectId={activeProjectId}
                   allProjects={data.projects || []}
                   onSelectProject={handleSelectProject}
+                  onResetToCatalog={() => {
+                    handleResetFilters();
+                    window.location.hash = '#/';
+                  }}
                   onTagClick={handleTagClick}
                 />
               </div>
