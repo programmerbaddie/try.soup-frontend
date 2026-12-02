@@ -310,13 +310,33 @@ export const App: React.FC = () => {
           {/* Filter and Search Bar with Category Pills, Tag Select & View Switcher */}
           <FilterBar
             searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
+            onSearchChange={(q) => {
+              setSearchQuery(q);
+              if (q && activeProjectId) {
+                window.location.hash = '#/';
+              }
+            }}
             selectedStatus={selectedStatus}
-            onStatusChange={setSelectedStatus}
+            onStatusChange={(s) => {
+              setSelectedStatus(s);
+              if (activeProjectId) {
+                window.location.hash = '#/';
+              }
+            }}
             selectedCategory={selectedCategory}
-            onCategoryChange={setSelectedCategory}
+            onCategoryChange={(c) => {
+              setSelectedCategory(c);
+              if (activeProjectId) {
+                window.location.hash = '#/';
+              }
+            }}
             selectedTag={selectedTag}
-            onTagChange={setSelectedTag}
+            onTagChange={(t) => {
+              setSelectedTag(t);
+              if (activeProjectId) {
+                window.location.hash = '#/';
+              }
+            }}
             categories={categoriesWithCounts}
             tags={tagsWithCounts}
             statuses={availableStatuses}
