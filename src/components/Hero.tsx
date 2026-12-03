@@ -9,8 +9,9 @@ interface HeroProps {
 }
 
 export const Hero: React.FC<HeroProps> = ({ company, onExploreClick }) => {
-  const [showFullAbout, setShowFullAbout] = useState(false);
-  const [showStatusGuide, setShowStatusGuide] = useState(false);
+  const [activePanel, setActivePanel] = useState<'none' | 'guide' | 'about'>('none');
+  const showStatusGuide = activePanel === 'guide';
+  const showFullAbout = activePanel === 'about';
 
   const companyName = sanitizeText(company.name) || 'Catalog';
   const tagline = sanitizeText(company.tagline);
@@ -56,9 +57,13 @@ export const Hero: React.FC<HeroProps> = ({ company, onExploreClick }) => {
 
             <button
               type="button"
-              onClick={() => setShowStatusGuide(!showStatusGuide)}
+              onClick={() => setActivePanel(showStatusGuide ? 'none' : 'guide')}
               aria-expanded={showStatusGuide}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white/60 dark:bg-stone-900/60 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-sm transition-colors cursor-pointer"
+              className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border font-medium text-sm transition-colors cursor-pointer ${
+                showStatusGuide
+                  ? 'border-amber-500/50 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+                  : 'border-stone-300 dark:border-stone-700 bg-white/60 dark:bg-stone-900/60 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200'
+              }`}
             >
               <HelpCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>{showStatusGuide ? 'Hide Status Guide' : 'Can I use these today?'}</span>
@@ -67,9 +72,13 @@ export const Hero: React.FC<HeroProps> = ({ company, onExploreClick }) => {
             {aboutParagraphs.length > 0 && (
               <button
                 type="button"
-                onClick={() => setShowFullAbout(!showFullAbout)}
+                onClick={() => setActivePanel(showFullAbout ? 'none' : 'about')}
                 aria-expanded={showFullAbout}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white/60 dark:bg-stone-900/60 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-sm transition-colors cursor-pointer"
+                className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border font-medium text-sm transition-colors cursor-pointer ${
+                  showFullAbout
+                    ? 'border-stone-400 dark:border-stone-500 bg-stone-200/70 dark:bg-stone-800 text-stone-950 dark:text-white'
+                    : 'border-stone-300 dark:border-stone-700 bg-white/60 dark:bg-stone-900/60 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200'
+                }`}
               >
                 <Info className="w-4 h-4 text-stone-600 dark:text-stone-400" />
                 <span dir="auto">{showFullAbout ? 'Hide About' : `About ${companyName}`}</span>
