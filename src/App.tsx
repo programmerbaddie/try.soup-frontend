@@ -120,24 +120,26 @@ export const App: React.FC = () => {
       ['in_development', 'In Development'],
       ['archived', 'Archived'],
     ]);
-    const found = new Set<string>();
+    const counts = new Map<string, number>();
     data.projects.forEach((p) => {
       const s = sanitizeText(p.status).toLowerCase();
-      if (s) found.add(s);
+      if (s) counts.set(s, (counts.get(s) || 0) + 1);
     });
 
-    const list: { id: string; label: string }[] = [];
+    const list: { id: string; label: string; count: number }[] = [];
     standardMap.forEach((label, id) => {
-      if (found.has(id)) {
-        list.push({ id, label });
-        found.delete(id);
+      const count = counts.get(id);
+      if (count) {
+        list.push({ id, label, count });
+        counts.delete(id);
       }
     });
 
-    found.forEach((customStatus) => {
+    counts.forEach((count, customStatus) => {
       list.push({
         id: customStatus,
         label: customStatus,
+        count,
       });
     });
 

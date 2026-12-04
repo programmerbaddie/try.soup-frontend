@@ -12,12 +12,25 @@ interface FilterBarProps {
   onTagChange: (tag: string) => void;
   categories: { name: string; count: number }[];
   tags: { name: string; count: number }[];
-  statuses: { id: string; label: string }[];
+  statuses: { id: string; label: string; count: number }[];
   viewMode: 'grid' | 'table';
   onViewModeChange: (mode: 'grid' | 'table') => void;
   totalProjects: number;
   filteredCount: number;
   onResetFilters: () => void;
+}
+
+function getStatusDotClass(statusId: string): string {
+  switch (statusId) {
+    case 'released':
+      return 'bg-emerald-500';
+    case 'beta':
+      return 'bg-amber-500';
+    case 'in_development':
+      return 'bg-sky-500';
+    default:
+      return 'bg-stone-400';
+  }
 }
 
 export const FilterBar: React.FC<FilterBarProps> = ({
@@ -61,6 +74,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => onSearchChange('')}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
               aria-label="Clear search"
@@ -70,24 +84,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           )}
         </div>
 
-        {/* Filter dropdowns & View Switcher */}
+        {/* Tag Select, Reset & View Switcher */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Status Select */}
-          <select
-            value={selectedStatus}
-            onChange={(e) => onStatusChange(e.target.value)}
-            aria-label="Filter by status"
-            className="px-3 py-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 text-xs font-medium focus:outline-hidden focus:border-amber-500 cursor-pointer shadow-2xs"
-          >
-            <option value="all">All Statuses</option>
-            {statuses.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
-          {/* Tag Select (if tags exist) */}
           {tags.length > 0 && (
             <select
               value={selectedTag}
@@ -104,9 +102,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             </select>
           )}
 
-          {/* Reset Filters button */}
           {isFiltered && (
             <button
+              type="button"
               onClick={onResetFilters}
               className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 transition-colors cursor-pointer"
               aria-label="Reset all filters"
@@ -119,9 +117,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           {/* View Mode Toggle (Grid vs Table) */}
           <div className="flex items-center border border-stone-200 dark:border-stone-800 rounded-xl bg-white dark:bg-stone-900 p-0.5 shadow-2xs">
             <button
+              type="button"
               onClick={() => onViewModeChange('grid')}
               title="Card Grid View"
               aria-label="Switch to Card Grid View"
+              aria-pressed={viewMode === 'grid'}
               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                 viewMode === 'grid'
                   ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
@@ -131,9 +131,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               <LayoutGrid className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => onViewModeChange('table')}
               title="Compact Table View"
               aria-label="Switch to Compact Table View"
+              aria-pressed={viewMode === 'table'}
               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                 viewMode === 'table'
                   ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
@@ -146,11 +148,52 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         </div>
       </div>
 
+      {/* Quick Status Filter Pills (1-click clarity for "Ready today") */}
+      {statuses.length > 0 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs" role="group" aria-label="Filter by availability status">
+          <button
+            type="button"
+            onClick={() => onStatusChange('all')}
+            aria-pressed={selectedStatus === 'all'}
+            className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              selectedStatus === 'all'
+                ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold shadow-xs'
+                : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
+            }`}
+          >
+            All Statuses ({totalProjects})
+          </button>
+
+          {statuses.map((opt) => {
+            const active = selectedStatus.toLowerCase() === opt.id.toLowerCase();
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onStatusChange(opt.id)}
+                aria-pressed={active}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold shadow-xs'
+                    : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${getStatusDotClass(opt.id)}`} aria-hidden="true" />
+                <span>{opt.label}</span>
+                <span className="opacity-70">({opt.count})</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Category Pills Bar */}
       {categories.length > 1 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs" role="group" aria-label="Filter by category">
           <button
+            type="button"
             onClick={() => onCategoryChange('all')}
+            aria-pressed={selectedCategory === 'all'}
             className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors cursor-pointer ${
               selectedCategory === 'all'
                 ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold shadow-xs'
@@ -160,19 +203,24 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             All Disciplines ({totalProjects})
           </button>
 
-          {categories.map((cat) => (
-            <button
-              key={cat.name}
-              onClick={() => onCategoryChange(cat.name)}
-              className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                selectedCategory.toLowerCase() === cat.name.toLowerCase()
-                  ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold shadow-xs'
-                  : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
-            }`}
-          >
-            {cat.name} ({cat.count})
-          </button>
-        ))}
+          {categories.map((cat) => {
+            const active = selectedCategory.toLowerCase() === cat.name.toLowerCase();
+            return (
+              <button
+                key={cat.name}
+                type="button"
+                onClick={() => onCategoryChange(cat.name)}
+                aria-pressed={active}
+                className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950 font-semibold shadow-xs'
+                    : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
+                }`}
+              >
+                {cat.name} ({cat.count})
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -184,6 +232,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             <TagIcon className="w-3 h-3 text-amber-600" />
             #{selectedTag}
             <button
+              type="button"
               onClick={() => onTagChange('all')}
               className="ml-1 text-amber-700 hover:text-amber-950 dark:hover:text-white cursor-pointer"
               title="Remove tag filter"
